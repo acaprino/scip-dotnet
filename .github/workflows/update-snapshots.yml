@@ -1,0 +1,56 @@
+# Temporary: regenerates the expected snapshot outputs for the branch it runs on. Not part of the pull request.
+name: Update snapshots (temporary)
+on:
+  push:
+    branches:
+      - snapshots-run
+permissions:
+  contents: write
+env:
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.x
+            9.x
+            10.x
+      - name: Update net10.0
+        run: dotnet test -p:TargetFrameworks=net10.0
+        env:
+          SCIP_UPDATE_SNAPSHOTS: "true"
+      - name: Update net9.0
+        run: dotnet test -p:TargetFrameworks=net9.0
+        env:
+          SCIP_UPDATE_SNAPSHOTS: "true"
+      - name: Update net8.0
+        run: dotnet test -p:TargetFrameworks=net8.0
+        env:
+          SCIP_UPDATE_SNAPSHOTS: "true"
+      - name: Commit the regenerated snapshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add snapshots
+          git status --short
+          git diff --cached --quiet || git commit -m "Regenerate snapshots"
+          git push
+      - name: Test net10.0
+        run: dotnet test -p:TargetFrameworks=net10.0
+      - name: Test net9.0
+        run: dotnet test -p:TargetFrameworks=net9.0
+      - name: Test net8.0
+        run: dotnet test -p:TargetFrameworks=net8.0
+      - name: Format
+        run: dotnet format --verify-no-changes
+      - name: Format snapshots/input/syntax
+        run: dotnet format --verify-no-changes
+        working-directory: snapshots/input/syntax
+      - name: Format snapshots/input/syntax-slnx
+        run: dotnet format --verify-no-changes
+        working-directory: snapshots/input/syntax-slnx
